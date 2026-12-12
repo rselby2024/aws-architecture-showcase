@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Russell Selby — AWS Architecture Showcase</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0b1120;
+      color: #e2e8f0;
+    }
+
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -28;
+      }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% {
+        opacity: 0.45;
+        transform: scale(1);
+      }
+      50% {
+        opacity: 0.9;
+        transform: scale(1.03);
+      }
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .edge-animated {
+      stroke-dasharray: 8 6;
+      animation: dashFlow 1.1s linear infinite;
+    }
+
+    .edge-paused {
+      stroke-dasharray: 8 6;
+      animation-play-state: paused;
+    }
+
+    .node-group {
+      cursor: pointer;
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+
+    .node-group:hover {
+      filter: brightness(1.15);
+    }
+
+    .node-pulse {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseGlow 2.2s ease-in-out infinite;
+    }
+
+    .panel-animate {
+      animation: fadeSlideIn 0.28s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <!-- Header -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-6 border-b border-slate-800/80">
+      <div class="space-y-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-sky-500/10 border border-sky-500/20 text-sky-300 text-xs font-medium">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Interactive Cloud Architecture
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs font-medium">
+            AWS Certified Solutions Architect – Associate
+          </span>
+        </div>
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+            Russell Selby <span class="text-slate-400 font-normal text-lg sm:text-xl">· AWS Project Showcase</span>
+          </h1>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-sm text-slate-300">
+            <span>Cloud &amp; AI Solutions Consultant</span>
+            <span class="text-slate-600" aria-hidden="true">•</span>
+            <a
+              href="https://www.linkedin.com/in/russell-selby-b43595271/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 text-sky-400 hover:text-sky-300 font-medium transition-colors"
+            >
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/>
+              </svg>
+              LinkedIn Profile
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex p-1 rounded-xl bg-slate-900 border border-slate-800" role="tablist" aria-label="Projects">
+          <button
+            id="tab-eks"
+            type="button"
+            class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200"
+          >
+            EKS Monitoring Stack
+          </button>
+          <button
+            id="tab-bedrock"
+            type="button"
+            class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200"
+          >
+            Bedrock Summarizer
+          </button>
+        </div>
+
+        <button
+          id="toggle-animation"
+          type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs sm:text-sm font-medium text-slate-200 transition-colors"
+        >
+          <span id="anim-dot" class="w-2 h-2 rounded-full bg-sky-400"></span>
+          <span id="anim-label">Pause Flow</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Project Banner -->
+    <section id="project-banner" class="mt-6 rounded-2xl bg-slate-900/70 border border-slate-800 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="space-y-1.5 max-w-3xl">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 id="project-title" class="text-lg sm:text-xl font-semibold text-white"></h2>
+          <span id="project-badge" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/30"></span>
+        </div>
+        <p id="project-subtitle" class="text-sm text-slate-300 leading-relaxed"></p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <a
+          id="project-repo-link"
+          href="https://github.com/rselby2024/EKS-monitoring--stack"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs sm:text-sm transition-colors shadow-lg shadow-sky-500/20"
+        >
+          View on GitHub
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+          </svg>
+        </a>
+      </div>
+    </section>
+
+    <!-- Main Workspace: Diagram + Inspector -->
+    <main class="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Architecture Diagram -->
+      <div class="lg:col-span-8 rounded-2xl bg-slate-900/80 border border-slate-800 p-3 sm:p-5 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Architecture Flow
+          </span>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="walkthrough-prev"
+              type="button"
+              class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition-colors"
+              aria-label="Previous walkthrough step"
+            >
+              Prev
+            </button>
+            <button
+              id="walkthrough-play"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold transition-colors shadow-sm shadow-emerald-500/20"
+            >
+              <span id="walkthrough-play-icon">▶</span>
+              <span id="walkthrough-play-label">Play Flow</span>
+            </button>
+            <button
+              id="walkthrough-next"
+              type="button"
+              class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition-colors"
+              aria-label="Next walkthrough step"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-slate-950/80 border border-slate-800/80 overflow-hidden">
+          <svg
+            id="architecture-svg"
+            viewBox="0 0 920 520"
+            class="w-full h-auto block select-none"
+            role="img"
+            aria-label="Interactive AWS architecture diagram"
+          ></svg>
+        </div>
+
+        <!-- Walkthrough Banner -->
+        <div id="walkthrough-banner" class="mt-3 rounded-xl bg-slate-950/90 border border-slate-800 px-3.5 py-2.5 flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span id="walkthrough-step-title" class="font-semibold text-sky-300"></span>
+            <span id="walkthrough-step-count" class="text-slate-400 shrink-0"></span>
+          </div>
+          <p id="walkthrough-step-caption" class="text-xs text-slate-300 leading-relaxed"></p>
+          <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+            <div id="walkthrough-progress" class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div id="legend-bar" class="mt-3 flex flex-wrap items-center gap-3 text-xs text-slate-300 px-1"></div>
+      </div>
+
+      <!-- Component Inspector -->
+      <aside class="lg:col-span-4 rounded-2xl bg-slate-900/80 border border-slate-800 p-5 shadow-xl">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Component Inspector
+          </span>
+          <span id="inspector-step" class="text-xs text-slate-400"></span>
+        </div>
+
+        <div id="inspector-content" class="panel-animate space-y-4">
+          <div>
+            <span id="inspector-category" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium mb-2"></span>
+            <h3 id="inspector-title" class="text-xl font-bold text-white"></h3>
+            <p id="inspector-role" class="text-xs font-medium text-sky-300 mt-0.5"></p>
+          </div>
+
+          <p id="inspector-description" class="text-sm text-slate-300 leading-relaxed"></p>
+
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3.5">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
+              Where it lives in the repo
+            </div>
+            <code id="inspector-path" class="text-xs text-emerald-300 break-all"></code>
+          </div>
+
+          <div>
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+              Connected Components
+            </div>
+            <div id="inspector-connections" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Security & Quick-Start Section -->
+    <section class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Security Highlights -->
+      <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 shadow-xl">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">
+            Security &amp; Best Practices
+          </span>
+          <span class="text-xs text-slate-400">Built into the architecture</span>
+        </div>
+        <ul id="security-list" class="space-y-3"></ul>
+      </div>
+
+      <!-- Quick-Start CLI -->
+      <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 shadow-xl flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-sky-400">
+              Quick-Start Commands
+            </span>
+            <button
+              id="copy-cli-btn"
+              type="button"
+              class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition-colors"
+            >
+              Copy Commands
+            </button>
+          </div>
+          <pre id="cli-code" class="rounded-xl bg-slate-950 border border-slate-800 p-4 text-xs sm:text-sm text-emerald-300 overflow-x-auto leading-relaxed font-mono"></pre>
+        </div>
+        <p id="cli-note" class="text-xs text-slate-400 mt-3"></p>
+      </div>
+    </section>
+
+    <!-- Tech Stack Footer -->
+    <section class="mt-6 rounded-2xl bg-slate-900/60 border border-slate-800/80 p-4 sm:p-5">
+      <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
+        Key Technologies &amp; Services
+      </div>
+      <div id="tech-pills" class="flex flex-wrap gap-2"></div>
+    </section>
+  </div>
+
+  <script>
+    const CATEGORY_STYLES = {
+      state: { label: 'State & Storage', stroke: '#38bdf8', fill: '#0c4a6e', badge: 'bg-sky-500/15 text-sky-300 border border-sky-500/30' },
+      network: { label: 'Networking & Ingress', stroke: '#a78bfa', fill: '#3b0764', badge: 'bg-violet-500/15 text-violet-300 border border-violet-500/30' },
+      compute: { label: 'Compute & Orchestration', stroke: '#f59e0b', fill: '#451a03', badge: 'bg-amber-500/15 text-amber-300 border border-amber-500/30' },
+      security: { label: 'IAM & TLS Security', stroke: '#34d399', fill: '#064e3b', badge: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' },
+      observability: { label: 'Observability & AI', stroke: '#fb7185', fill: '#4c0519', badge: 'bg-rose-500/15 text-rose-300 border border-rose-500/30' }
+    };
+
+    const PROJECTS = {
+      eks: {
+        id: 'eks',
+        title: 'EKS Monitoring Stack',
+        badge: 'Terraform + Helm + Kubernetes',
+        subtitle: 'Production-oriented Terraform project that provisions Amazon EKS with Multi-AZ VPC networking, IAM OIDC (IRSA), Envoy Gateway, Prometheus, Grafana, cert-manager TLS, and S3 remote state.',
+        repoUrl: 'https://github.com/rselby2024/EKS-monitoring--stack',
+        tech: ['Amazon EKS', 'Terraform >= 1.5', 'Helm', 'VPC (10.0.0.0/16)', 'IAM OIDC (IRSA)', 'Envoy Gateway', 'Prometheus', 'Grafana', 'cert-manager', 'Route53 DNS-01', 'S3 + DynamoDB'],
+        nodes: [
+          {
+            id: 's3_state',
+            title: 'S3 + DynamoDB',
+            short: 'Remote State',
+            category: 'state',
+            x: 40,
+            y: 40,
+            w: 175,
+            h: 74,
+            role: 'Terraform Bootstrap Stack',
+            description: 'Stores Terraform remote state in a versioned, encrypted S3 bucket with a DynamoDB table for state locking.',
+            path: 'terraform/bootstrap/ & terraform/backend.tf'
+          },
+          {
+            id: 'vpc',
+            title: 'VPC 10.0.0.0/16',
+            short: 'IGW + NAT + Subnets',
+            category: 'network',
+            x: 40,
+            y: 165,
+            w: 175,
+            h: 74,
+            role: 'Multi-AZ Network Layer',
+            description: 'Provisions public and private subnets across Availability Zones with an Internet Gateway and NAT Gateway.',
+            path: 'terraform/modules/vpc/'
+          },
+          {
+            id: 'irsa',
+            title: 'IAM OIDC / IRSA',
+            short: 'Least-Privilege Roles',
+            category: 'security',
+            x: 40,
+            y: 300,
+            w: 175,
+            h: 74,
+            role: 'Pod-Level AWS Identity',
+            description: 'Connects Kubernetes service accounts to IAM roles without static AWS keys for cert-manager, Load Balancer Controller, and Prometheus.',
+            path: 'terraform/modules/eks/'
+          },
+          {
+            id: 'eks',
+            title: 'Amazon EKS',
+            short: 'Control Plane + Nodes',
+            category: 'compute',
+            x: 340,
+            y: 110,
+            w: 190,
+            h: 82,
+            role: 'Managed Kubernetes Cluster',
+            description: 'Runs the EKS Control Plane and Managed Node Groups inside private subnets, hosting all Helm workloads.',
+            path: 'terraform/modules/eks/ & terraform/helm.tf'
+          },
+          {
+            id: 'lbc',
+            title: 'AWS LB Controller',
+            short: 'Provisions NLB',
+            category: 'network',
+            x: 340,
+            y: 250,
+            w: 190,
+            h: 74,
+            role: 'Load Balancer Automation',
+            description: 'Watches Kubernetes Gateway/Service resources and provisions the Network Load Balancer (NLB) in public subnets.',
+            path: 'helm/values/ & terraform/helm.tf'
+          },
+          {
+            id: 'cert_manager',
+            title: 'cert-manager + R53',
+            short: 'DNS-01 TLS Certs',
+            category: 'security',
+            x: 340,
+            y: 385,
+            w: 190,
+            h: 74,
+            role: 'Automated HTTPS Certificates',
+            description: 'Uses Route53 DNS-01 challenges via IRSA to issue Let’s Encrypt certificates for grafana.<domain> and gateway.<domain>.',
+            path: 'terraform/cert-manager.tf'
+          },
+          {
+            id: 'envoy',
+            title: 'Envoy Gateway',
+            short: 'HTTPS + HTTPRoute',
+            category: 'network',
+            x: 665,
+            y: 320,
+            w: 205,
+            h: 78,
+            role: 'Gateway API Ingress',
+            description: 'Terminates TLS on port 443 using gateway-tls and routes HTTPS traffic to Grafana while redirecting HTTP to HTTPS.',
+            path: 'terraform/tls.tf'
+          },
+          {
+            id: 'prometheus',
+            title: 'Prometheus',
+            short: 'Metrics & Alerts',
+            category: 'observability',
+            x: 665,
+            y: 65,
+            w: 205,
+            h: 74,
+            role: 'kube-prometheus-stack',
+            description: 'Scrapes Kubernetes cluster and workload metrics and pairs with Alertmanager for alerting.',
+            path: 'helm/values/ & terraform/helm.tf'
+          },
+          {
+            id: 'grafana',
+            title: 'Grafana',
+            short: 'HTTPS Dashboards',
+            category: 'observability',
+            x: 665,
+            y: 190,
+            w: 205,
+            h: 78,
+            role: 'Visualization UI',
+            description: 'Queries Prometheus metrics to display cluster dashboards, exposed securely via Envoy Gateway HTTPRoute.',
+            path: 'terraform/tls.tf & helm/values/'
+          }
+        ],
+        edges: [
+          { from: 's3_state', to: 'eks', label: 'Remote State' },
+          { from: 'vpc', to: 'eks', label: 'Subnets' },
+          { from: 'irsa', to: 'lbc', label: 'NLB Role' },
+          { from: 'irsa', to: 'cert_manager', label: 'Route53 Role' },
+          { from: 'irsa', to: 'prometheus', label: 'AWS Metrics' },
+          { from: 'lbc', to: 'envoy', label: 'NLB' },
+          { from: 'cert_manager', to: 'envoy', label: 'TLS Secret' },
+          { from: 'eks', to: 'prometheus', label: 'Scrapes' },
+          { from: 'prometheus', to: 'grafana', label: 'Queries' },
+          { from: 'envoy', to: 'grafana', label: 'HTTPRoute' }
+        ],
+        walkthrough: [
+          { nodeId: 's3_state', title: '1. Remote State Bootstrap', caption: 'make bootstrap-apply creates a versioned, encrypted S3 bucket and DynamoDB lock table for Terraform state.' },
+          { nodeId: 'vpc', title: '2. Multi-AZ VPC Networking', caption: 'The VPC module provisions public and private subnets (10.0.0.0/16) with an Internet Gateway and NAT Gateway.' },
+          { nodeId: 'eks', title: '3. Amazon EKS Cluster', caption: 'Terraform deploys the EKS Control Plane and Managed Node Groups inside private subnets.' },
+          { nodeId: 'irsa', title: '4. IAM OIDC (IRSA)', caption: 'Pods assume least-privilege IAM roles via OIDC without storing static AWS keys.' },
+          { nodeId: 'lbc', title: '5. Load Balancer Controller', caption: 'The AWS Load Balancer Controller provisions a Network Load Balancer (NLB) in public subnets.' },
+          { nodeId: 'cert_manager', title: '6. Route53 DNS-01 TLS', caption: 'cert-manager issues Let’s Encrypt certificates for grafana.<domain> and gateway.<domain> via Route53.' },
+          { nodeId: 'envoy', title: '7. Envoy Gateway Ingress', caption: 'Envoy Gateway terminates TLS on port 443 and routes HTTPS traffic via HTTPRoute.' },
+          { nodeId: 'prometheus', title: '8. Prometheus Scraping', caption: 'kube-prometheus-stack scrapes cluster and workload metrics and powers Alertmanager.' },
+          { nodeId: 'grafana', title: '9. Grafana Dashboards', caption: 'Grafana queries Prometheus and serves cluster dashboards securely over HTTPS.' }
+        ],
+        security: [
+          { title: 'IAM OIDC (IRSA)', detail: 'Service accounts for Load Balancer Controller, Prometheus, and cert-manager assume least-privilege IAM roles with zero static AWS keys.' },
+          { title: 'Encrypted Remote State', detail: 'Bootstrap stack provisions a versioned, encrypted S3 bucket paired with a DynamoDB lock table.' },
+          { title: 'Automated HTTPS & TLS', detail: 'cert-manager issues Let’s Encrypt certificates via Route53 DNS-01; Envoy Gateway terminates TLS on port 443 and redirects HTTP to HTTPS.' }
+        ],
+        cliCommands: `make bootstrap-apply
+make setup
+make init && make plan && make apply
+make kubeconfig && make status
+make grafana-url`,
+        cliNote: 'Requires Terraform >= 1.5, AWS CLI v2, and kubectl (plus a Route53 public hosted zone when enable_tls = true).'
+      },
+      bedrock: {
+        id: 'bedrock',
+        title: 'AWS Bedrock Meeting Summarizer',
+        badge: 'Serverless + Event-Driven AI',
+        subtitle: 'Event-driven serverless pipeline that transcribes meeting audio with Amazon Transcribe and generates structured summaries with Amazon Bedrock.',
+        repoUrl: 'https://github.com/rselby2024/aws-bedrock-meeting-summarizer',
+        tech: ['Amazon S3', 'AWS Lambda', 'AWS Step Functions', 'Amazon Transcribe', 'Amazon Bedrock', 'Amazon DynamoDB', 'IAM', 'CloudWatch', 'Terraform >= 1.5'],
+        nodes: [
+          {
+            id: 'audio_upload',
+            title: 'Audio Upload',
+            short: 'Meeting .mp3',
+            category: 'network',
+            x: 40,
+            y: 65,
+            w: 175,
+            h: 74,
+            role: 'Pipeline Entry Point',
+            description: 'A local meeting audio file (such as an .mp3) uploaded via helper script or CLI to start the serverless pipeline.',
+            path: 'scripts/upload_test_audio.sh'
+          },
+          {
+            id: 's3_upload',
+            title: 'S3 Upload Bucket',
+            short: 'Encrypted Storage',
+            category: 'state',
+            x: 40,
+            y: 205,
+            w: 175,
+            h: 74,
+            role: 'Event Trigger Source',
+            description: 'Stores uploaded audio with encryption at rest and public access blocked, emitting an S3 event on new uploads.',
+            path: 'terraform/'
+          },
+          {
+            id: 'initiator_lambda',
+            title: 'Initiator Lambda',
+            short: 'S3 Event Handler',
+            category: 'compute',
+            x: 40,
+            y: 345,
+            w: 175,
+            h: 74,
+            role: 'Workflow Starter',
+            description: 'Triggered by S3 upload events to kick off a new Step Functions execution for the uploaded meeting audio.',
+            path: 'lambda/initiator/'
+          },
+          {
+            id: 'step_functions',
+            title: 'Step Functions',
+            short: 'State Machine',
+            category: 'compute',
+            x: 345,
+            y: 205,
+            w: 195,
+            h: 82,
+            role: 'Pipeline Orchestrator',
+            description: 'Coordinates transcription job polling, updates meeting status in DynamoDB, and invokes the summarization worker.',
+            path: 'step-functions/'
+          },
+          {
+            id: 'transcribe',
+            title: 'Amazon Transcribe',
+            short: 'Speech to Text',
+            category: 'observability',
+            x: 345,
+            y: 55,
+            w: 195,
+            h: 74,
+            role: 'Audio Transcription',
+            description: 'Converts meeting speech into a structured transcript JSON file while Step Functions polls for completion.',
+            path: 'step-functions/'
+          },
+          {
+            id: 'dynamodb',
+            title: 'DynamoDB',
+            short: 'Meeting Metadata',
+            category: 'state',
+            x: 345,
+            y: 365,
+            w: 195,
+            h: 74,
+            role: 'Status & Metadata Store',
+            description: 'Tracks meeting processing metadata and workflow state across transcription and summarization steps.',
+            path: 'terraform/'
+          },
+          {
+            id: 'summarize_lambda',
+            title: 'Summarize Lambda',
+            short: 'Worker Function',
+            category: 'compute',
+            x: 670,
+            y: 205,
+            w: 200,
+            h: 78,
+            role: 'Transcript Processor',
+            description: 'Reads the completed transcript, calls Amazon Bedrock to generate a structured summary, and writes outputs to S3.',
+            path: 'lambda/summarize/'
+          },
+          {
+            id: 'bedrock',
+            title: 'Amazon Bedrock',
+            short: 'AI Summarization',
+            category: 'observability',
+            x: 670,
+            y: 65,
+            w: 200,
+            h: 74,
+            role: 'Foundation Model Inference',
+            description: 'Generates structured meeting summaries from the meeting transcript using scoped least-privilege IAM permissions.',
+            path: 'lambda/summarize/'
+          },
+          {
+            id: 's3_results',
+            title: 'S3 Results Bucket',
+            short: 'summary.json',
+            category: 'state',
+            x: 670,
+            y: 355,
+            w: 200,
+            h: 74,
+            role: 'Final Output Storage',
+            description: 'Stores final artifacts at meetings/<meeting-id>/summary.json and transcribe/<job-name>.json.',
+            path: 'terraform/'
+          }
+        ],
+        edges: [
+          { from: 'audio_upload', to: 's3_upload', label: 'Upload .mp3' },
+          { from: 's3_upload', to: 'initiator_lambda', label: 'S3 Event' },
+          { from: 'initiator_lambda', to: 'step_functions', label: 'Start Flow' },
+          { from: 'step_functions', to: 'transcribe', label: 'Poll Job' },
+          { from: 'step_functions', to: 'dynamodb', label: 'Metadata' },
+          { from: 'step_functions', to: 'summarize_lambda', label: 'Invoke' },
+          { from: 'summarize_lambda', to: 'bedrock', label: 'Summarize' },
+          { from: 'summarize_lambda', to: 's3_results', label: 'Save JSON' }
+        ],
+        walkthrough: [
+          { nodeId: 'audio_upload', title: '1. Upload Meeting Audio', caption: 'A local .mp3 recording is uploaded via upload_test_audio.sh to kick off the pipeline.' },
+          { nodeId: 's3_upload', title: '2. S3 Upload Bucket', caption: 'The encrypted S3 Upload Bucket (public access blocked) emits an event on the new audio file.' },
+          { nodeId: 'initiator_lambda', title: '3. Initiator Lambda', caption: 'The S3 event handler Lambda triggers a new Step Functions workflow execution.' },
+          { nodeId: 'step_functions', title: '4. Step Functions Orchestration', caption: 'The state machine coordinates transcription polling, DynamoDB status updates, and summarization.' },
+          { nodeId: 'transcribe', title: '5. Amazon Transcribe', caption: 'Amazon Transcribe converts speech to text and outputs a transcript JSON while Step Functions polls.' },
+          { nodeId: 'dynamodb', title: '6. DynamoDB Metadata', caption: 'DynamoDB records meeting processing metadata and workflow status.' },
+          { nodeId: 'summarize_lambda', title: '7. Summarize Lambda', caption: 'Once transcription finishes, Step Functions invokes the Summarize Lambda worker.' },
+          { nodeId: 'bedrock', title: '8. Amazon Bedrock', caption: 'Amazon Bedrock processes the transcript and generates a structured meeting summary.' },
+          { nodeId: 's3_results', title: '9. S3 Results Bucket', caption: 'Final outputs are saved to meetings/<meeting-id>/summary.json and transcribe/<job-name>.json.' }
+        ],
+        security: [
+          { title: 'Locked-Down S3 Storage', detail: 'S3 upload and results buckets block public access and enforce encryption at rest for audio, transcripts, and summaries.' },
+          { title: 'Least-Privilege IAM', detail: 'Scoped IAM roles restrict access across S3, Initiator/Summarize Lambdas, Step Functions, Transcribe, Bedrock, and DynamoDB.' },
+          { title: 'Clean Git Hygiene', detail: 'Secrets and Terraform state files are excluded from version control.' }
+        ],
+        cliCommands: `./scripts/package_lambda.sh
+terraform -chdir=terraform init
+terraform -chdir=terraform plan && terraform -chdir=terraform apply
+./scripts/upload_test_audio.sh ./your-meeting.mp3
+./scripts/test_workflow.sh meeting-your-meeting`,
+        cliNote: 'Requires Terraform >= 1.5, AWS CLI configured, Amazon Bedrock model access enabled in your region, and Python 3.9+.'
+      }
+    };
+
+    const state = {
+      activeProjectId: 'eks',
+      selectedNodeId: 's3_state',
+      animating: true,
+      walkthroughIndex: 0,
+      isPlaying: false,
+      walkthroughTimer: null
+    };
+
+    function stopWalkthrough() {
+      if (state.walkthroughTimer) {
+        clearInterval(state.walkthroughTimer);
+        state.walkthroughTimer = null;
+      }
+      state.isPlaying = false;
+    }
+
+    function goToWalkthroughStep(index) {
+      const steps = PROJECTS[state.activeProjectId].walkthrough;
+      const safeIndex = ((index % steps.length) + steps.length) % steps.length;
+      state.walkthroughIndex = safeIndex;
+      state.selectedNodeId = steps[safeIndex].nodeId;
+      renderAll();
+    }
+
+    function startWalkthrough() {
+      stopWalkthrough();
+      state.isPlaying = true;
+      renderAll();
+      state.walkthroughTimer = setInterval(() => {
+        const steps = PROJECTS[state.activeProjectId].walkthrough;
+        if (state.walkthroughIndex + 1 >= steps.length) {
+          stopWalkthrough();
+          renderAll();
+          return;
+        }
+        goToWalkthroughStep(state.walkthroughIndex + 1);
+      }, 2400);
+    }
+
+    function getNodeCenter(node) {
+      return {
+        x: node.x + node.w / 2,
+        y: node.y + node.h / 2
+      };
+    }
+
+    function createSvgEl(tag, attrs = {}) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, String(v));
+      }
+      return el;
+    }
+
+    function renderDiagram() {
+      const project = PROJECTS[state.activeProjectId];
+      const svg = document.getElementById('architecture-svg');
+      svg.innerHTML = '';
+
+      const defs = createSvgEl('defs');
+      const marker = createSvgEl('marker', {
+        id: 'arrow-head',
+        viewBox: '0 0 10 10',
+        refX: '8',
+        refY: '5',
+        markerWidth: '6',
+        markerHeight: '6',
+        orient: 'auto-start-reverse'
+      });
+      marker.appendChild(createSvgEl('path', { d: 'M 0 1 L 10 5 L 0 9 z', fill: '#64748b' }));
+      defs.appendChild(marker);
+
+      const markerActive = createSvgEl('marker', {
+        id: 'arrow-head-active',
+        viewBox: '0 0 10 10',
+        refX: '8',
+        refY: '5',
+        markerWidth: '6',
+        markerHeight: '6',
+        orient: 'auto-start-reverse'
+      });
+      markerActive.appendChild(createSvgEl('path', { d: 'M 0 1 L 10 5 L 0 9 z', fill: '#38bdf8' }));
+      defs.appendChild(markerActive);
+
+      svg.appendChild(defs);
+
+      const nodeMap = Object.fromEntries(project.nodes.map((n) => [n.id, n]));
+
+      // Render edges first
+      project.edges.forEach((edge) => {
+        const fromNode = nodeMap[edge.from];
+        const toNode = nodeMap[edge.to];
+        if (!fromNode || !toNode) return;
+
+        const p1 = getNodeCenter(fromNode);
+        const p2 = getNodeCenter(toNode);
+        const isHighlighted = edge.from === state.selectedNodeId || edge.to === state.selectedNodeId;
+
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const cx = (p1.x + p2.x) / 2 + (Math.abs(dx) < 40 ? 28 : 0);
+        const cy = (p1.y + p2.y) / 2 - (Math.abs(dy) < 40 ? 22 : 0);
+        const d = `M ${p1.x} ${p1.y} Q ${cx} ${cy} ${p2.x} ${p2.y}`;
+
+        const path = createSvgEl('path', {
+          d,
+          fill: 'none',
+          stroke: isHighlighted ? '#38bdf8' : '#475569',
+          'stroke-width': isHighlighted ? '2.5' : '1.75',
+          'stroke-opacity': isHighlighted ? '0.95' : '0.65',
+          'marker-end': isHighlighted ? 'url(#arrow-head-active)' : 'url(#arrow-head)',
+          class: state.animating ? 'edge-animated' : 'edge-paused'
+        });
+        svg.appendChild(path);
+
+        // Edge label pill
+        const labelX = (p1.x + 2 * cx + p2.x) / 4;
+        const labelY = (p1.y + 2 * cy + p2.y) / 4;
+        const labelWidth = edge.label.length * 6.2 + 12;
+
+        const labelBg = createSvgEl('rect', {
+          x: labelX - labelWidth / 2,
+          y: labelY - 10,
+          width: labelWidth,
+          height: 18,
+          rx: 5,
+          fill: '#0f172a',
+          stroke: isHighlighted ? '#38bdf8' : '#334155',
+          'stroke-width': '1'
+        });
+        svg.appendChild(labelBg);
+
+        const labelText = createSvgEl('text', {
+          x: labelX,
+          y: labelY + 2.5,
+          'text-anchor': 'middle',
+          fill: isHighlighted ? '#bae6fd' : '#94a3b8',
+          'font-size': '10',
+          'font-weight': '500'
+        });
+        labelText.textContent = edge.label;
+        svg.appendChild(labelText);
+      });
+
+      // Render nodes
+      project.nodes.forEach((node) => {
+        const style = CATEGORY_STYLES[node.category];
+        const isSelected = node.id === state.selectedNodeId;
+
+        const g = createSvgEl('g', {
+          class: 'node-group',
+          role: 'button',
+          tabindex: '0',
+          'aria-label': node.title
+        });
+
+        if (isSelected) {
+          const glow = createSvgEl('rect', {
+            x: node.x - 4,
+            y: node.y - 4,
+            width: node.w + 8,
+            height: node.h + 8,
+            rx: 15,
+            fill: 'none',
+            stroke: style.stroke,
+            'stroke-width': '2',
+            class: 'node-pulse'
+          });
+          g.appendChild(glow);
+        }
+
+        const rect = createSvgEl('rect', {
+          x: node.x,
+          y: node.y,
+          width: node.w,
+          height: node.h,
+          rx: 12,
+          fill: isSelected ? style.fill : '#0f172a',
+          stroke: style.stroke,
+          'stroke-width': isSelected ? '2.5' : '1.5'
+        });
+        g.appendChild(rect);
+
+        const accent = createSvgEl('rect', {
+          x: node.x + 12,
+          y: node.y + 12,
+          width: 8,
+          height: node.h - 24,
+          rx: 4,
+          fill: style.stroke
+        });
+        g.appendChild(accent);
+
+        const title = createSvgEl('text', {
+          x: node.x + 30,
+          y: node.y + 32,
+          fill: '#f8fafc',
+          'font-size': '14',
+          'font-weight': '700'
+        });
+        title.textContent = node.title;
+        g.appendChild(title);
+
+        const sub = createSvgEl('text', {
+          x: node.x + 30,
+          y: node.y + 52,
+          fill: '#cbd5e1',
+          'font-size': '11.5',
+          'font-weight': '500'
+        });
+        sub.textContent = node.short;
+        g.appendChild(sub);
+
+        const selectHandler = () => {
+          stopWalkthrough();
+          state.selectedNodeId = node.id;
+          const wtIdx = project.walkthrough.findIndex((w) => w.nodeId === node.id);
+          if (wtIdx >= 0) state.walkthroughIndex = wtIdx;
+          renderAll();
+        };
+
+        g.addEventListener('click', selectHandler);
+        g.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectHandler();
+          }
+        });
+
+        svg.appendChild(g);
+      });
+    }
+
+    function renderInspector() {
+      const project = PROJECTS[state.activeProjectId];
+      const idx = project.nodes.findIndex((n) => n.id === state.selectedNodeId);
+      const node = project.nodes[idx >= 0 ? idx : 0];
+      const style = CATEGORY_STYLES[node.category];
+
+      const content = document.getElementById('inspector-content');
+      content.classList.remove('panel-animate');
+      void content.offsetWidth;
+      content.classList.add('panel-animate');
+
+      document.getElementById('inspector-step').textContent = `Component ${idx + 1} of ${project.nodes.length}`;
+      const catEl = document.getElementById('inspector-category');
+      catEl.className = `inline-block px-2.5 py-0.5 rounded-full text-xs font-medium mb-2 ${style.badge}`;
+      catEl.textContent = style.label;
+
+      document.getElementById('inspector-title').textContent = node.title;
+      document.getElementById('inspector-role').textContent = node.role;
+      document.getElementById('inspector-description').textContent = node.description;
+      document.getElementById('inspector-path').textContent = node.path;
+
+      const connContainer = document.getElementById('inspector-connections');
+      connContainer.innerHTML = '';
+      const relatedIds = new Set();
+      project.edges.forEach((e) => {
+        if (e.from === node.id) relatedIds.add(e.to);
+        if (e.to === node.id) relatedIds.add(e.from);
+      });
+
+      if (relatedIds.size === 0) {
+        const empty = document.createElement('span');
+        empty.className = 'text-xs text-slate-400';
+        empty.textContent = 'Standalone component';
+        connContainer.appendChild(empty);
+      } else {
+        relatedIds.forEach((id) => {
+          const target = project.nodes.find((n) => n.id === id);
+          if (!target) return;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition-colors';
+          btn.textContent = target.title;
+          btn.addEventListener('click', () => {
+            stopWalkthrough();
+            state.selectedNodeId = target.id;
+            const wtIdx = project.walkthrough.findIndex((w) => w.nodeId === target.id);
+            if (wtIdx >= 0) state.walkthroughIndex = wtIdx;
+            renderAll();
+          });
+          connContainer.appendChild(btn);
+        });
+      }
+    }
+
+    function renderHeaderAndMeta() {
+      const project = PROJECTS[state.activeProjectId];
+      document.getElementById('project-title').textContent = project.title;
+      document.getElementById('project-badge').textContent = project.badge;
+      document.getElementById('project-subtitle').textContent = project.subtitle;
+      document.getElementById('project-repo-link').href = project.repoUrl;
+
+      const eksBtn = document.getElementById('tab-eks');
+      const bedrockBtn = document.getElementById('tab-bedrock');
+      const activeClasses = 'bg-sky-500 text-slate-950 shadow';
+      const inactiveClasses = 'text-slate-300 hover:text-white';
+
+      eksBtn.className = `px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 ${state.activeProjectId === 'eks' ? activeClasses : inactiveClasses}`;
+      bedrockBtn.className = `px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 ${state.activeProjectId === 'bedrock' ? activeClasses : inactiveClasses}`;
+
+      const animDot = document.getElementById('anim-dot');
+      const animLabel = document.getElementById('anim-label');
+      animDot.className = `w-2 h-2 rounded-full ${state.animating ? 'bg-sky-400 animate-pulse' : 'bg-slate-500'}`;
+      animLabel.textContent = state.animating ? 'Pause Flow' : 'Animate Flow';
+
+      const legend = document.getElementById('legend-bar');
+      legend.innerHTML = '';
+      Object.values(CATEGORY_STYLES).forEach((cat) => {
+        const item = document.createElement('span');
+        item.className = 'inline-flex items-center gap-1.5';
+        const dot = document.createElement('span');
+        dot.className = 'w-2.5 h-2.5 rounded-full';
+        dot.style.backgroundColor = cat.stroke;
+        item.appendChild(dot);
+        item.appendChild(document.createTextNode(cat.label));
+        legend.appendChild(item);
+      });
+
+      const pills = document.getElementById('tech-pills');
+      pills.innerHTML = '';
+      project.tech.forEach((t) => {
+        const pill = document.createElement('span');
+        pill.className = 'px-3 py-1 rounded-full bg-slate-800/90 border border-slate-700/80 text-xs font-medium text-slate-200';
+        pill.textContent = t;
+        pills.appendChild(pill);
+      });
+    }
+
+    function renderWalkthroughBar() {
+      const steps = PROJECTS[state.activeProjectId].walkthrough;
+      const idx = Math.min(Math.max(state.walkthroughIndex, 0), steps.length - 1);
+      const step = steps[idx];
+
+      document.getElementById('walkthrough-step-title').textContent = step.title;
+      document.getElementById('walkthrough-step-count').textContent = `Step ${idx + 1} of ${steps.length}`;
+      document.getElementById('walkthrough-step-caption').textContent = step.caption;
+      document.getElementById('walkthrough-progress').style.width = `${Math.round(((idx + 1) / steps.length) * 100)}%`;
+
+      const playIcon = document.getElementById('walkthrough-play-icon');
+      const playLabel = document.getElementById('walkthrough-play-label');
+      const playBtn = document.getElementById('walkthrough-play');
+      if (state.isPlaying) {
+        playIcon.textContent = '■';
+        playLabel.textContent = 'Stop Flow';
+        playBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-semibold transition-colors shadow-sm shadow-amber-400/20';
+      } else {
+        playIcon.textContent = '▶';
+        playLabel.textContent = 'Play Flow';
+        playBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold transition-colors shadow-sm shadow-emerald-500/20';
+      }
+    }
+
+    function renderSecurityAndCli() {
+      const project = PROJECTS[state.activeProjectId];
+      const secList = document.getElementById('security-list');
+      secList.innerHTML = '';
+      project.security.forEach((item) => {
+        const li = document.createElement('li');
+        li.className = 'rounded-xl bg-slate-950/70 border border-slate-800/90 p-3';
+        const title = document.createElement('div');
+        title.className = 'text-xs font-semibold text-emerald-300 mb-1';
+        title.textContent = item.title;
+        const detail = document.createElement('p');
+        detail.className = 'text-xs text-slate-300 leading-relaxed';
+        detail.textContent = item.detail;
+        li.appendChild(title);
+        li.appendChild(detail);
+        secList.appendChild(li);
+      });
+
+      document.getElementById('cli-code').textContent = project.cliCommands;
+      document.getElementById('cli-note').textContent = project.cliNote;
+      document.getElementById('copy-cli-btn').textContent = 'Copy Commands';
+    }
+
+    function renderAll() {
+      renderHeaderAndMeta();
+      renderDiagram();
+      renderInspector();
+      renderWalkthroughBar();
+      renderSecurityAndCli();
+    }
+
+    document.getElementById('tab-eks').addEventListener('click', () => {
+      stopWalkthrough();
+      state.activeProjectId = 'eks';
+      state.walkthroughIndex = 0;
+      state.selectedNodeId = PROJECTS.eks.nodes[0].id;
+      renderAll();
+    });
+
+    document.getElementById('tab-bedrock').addEventListener('click', () => {
+      stopWalkthrough();
+      state.activeProjectId = 'bedrock';
+      state.walkthroughIndex = 0;
+      state.selectedNodeId = PROJECTS.bedrock.nodes[0].id;
+      renderAll();
+    });
+
+    document.getElementById('toggle-animation').addEventListener('click', () => {
+      state.animating = !state.animating;
+      renderAll();
+    });
+
+    document.getElementById('walkthrough-play').addEventListener('click', () => {
+      if (state.isPlaying) {
+        stopWalkthrough();
+        renderAll();
+      } else {
+        const steps = PROJECTS[state.activeProjectId].walkthrough;
+        if (state.walkthroughIndex >= steps.length - 1) {
+          state.walkthroughIndex = 0;
+          state.selectedNodeId = steps[0].nodeId;
+        }
+        startWalkthrough();
+      }
+    });
+
+    document.getElementById('walkthrough-prev').addEventListener('click', () => {
+      stopWalkthrough();
+      goToWalkthroughStep(state.walkthroughIndex - 1);
+    });
+
+    document.getElementById('walkthrough-next').addEventListener('click', () => {
+      stopWalkthrough();
+      goToWalkthroughStep(state.walkthroughIndex + 1);
+    });
+
+    document.getElementById('copy-cli-btn').addEventListener('click', () => {
+      const text = PROJECTS[state.activeProjectId].cliCommands;
+      const btn = document.getElementById('copy-cli-btn');
+      const markCopied = () => {
+        btn.textContent = 'Copied!';
+        setTimeout(() => {
+          btn.textContent = 'Copy Commands';
+        }, 1800);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(markCopied).catch(() => {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          markCopied();
+        });
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        markCopied();
+      }
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
